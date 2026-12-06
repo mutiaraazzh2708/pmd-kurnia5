@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../main.dart';
 import '../services/api_service.dart';
 import 'barang_masuk_page.dart';
+import 'laporan/laporan_menu_page.dart';
 import 'mutasi_page.dart';
 import 'pilih_peran_screen.dart';
 import 'produk_list_screen.dart';
@@ -90,7 +91,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           {'icon': Icons.access_time_outlined, 'label': 'Riwayat Transaksi', 'sub': 'Pantau penjualan', 'active': true, 'route': 'riwayat'},
           {'icon': Icons.local_shipping_outlined, 'label': 'Supplier', 'sub': 'Kelola data supplier', 'active': true, 'route': 'supplier'},
           {'icon': Icons.layers_outlined, 'label': 'Stok', 'sub': 'Lihat stok barang', 'active': true, 'route': 'stok'},
-          {'icon': Icons.bar_chart_outlined, 'label': 'Laporan', 'sub': 'Belum tersedia', 'active': false, 'route': null},
+          {'icon': Icons.bar_chart_outlined, 'label': 'Laporan', 'sub': 'Penjualan, laba, stok, keuangan', 'active': true, 'route': 'laporan'},
         ];
     }
   }
@@ -118,6 +119,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _push(const StokPage());
     } else if (route == 'mutasi') {
       _push(const MutasiPage());
+    } else if (route == 'laporan') {
+      _push(const LaporanMenuPage());
     }
   }
 
