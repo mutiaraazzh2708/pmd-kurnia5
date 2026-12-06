@@ -40,6 +40,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/riwayat-harga', [RiwayatHargaController::class, 'index']);
         Route::get('/laba-kotor', [LaporanController::class, 'labaKotor']);
         Route::get('/laporan-keuangan', [LaporanController::class, 'laporanKeuangan']);
+        Route::get('/laporan/penjualan', [LaporanController::class, 'penjualan']);
     });
 
     // Pemilik & Karyawan Toko (Supplier, Barang Masuk, Mutasi)
