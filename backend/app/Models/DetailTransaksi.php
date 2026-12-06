@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class DetailTransaksi extends Model
 {
     protected $table = 'detail_transaksi';
-    protected $fillable = ['transaksi_id', 'produk_id', 'jumlah', 'harga', 'subtotal'];
+    protected $fillable = ['transaksi_id', 'produk_id', 'jumlah', 'harga', 'harga_beli', 'subtotal'];
 
     public function transaksi()
     {
