@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\TransaksiController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\LaporanStokController;
 
 Route::post('/login', [AuthController::class, 'login']);
 
@@ -41,6 +42,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/laba-kotor', [LaporanController::class, 'labaKotor']);
         Route::get('/laporan-keuangan', [LaporanController::class, 'laporanKeuangan']);
         Route::get('/laporan/penjualan', [LaporanController::class, 'penjualan']);
+        Route::get('/laporan/stok', [LaporanStokController::class, 'stok']);
+        Route::get('/laporan/stok-menipis', [LaporanStokController::class, 'stokMenipis']);
     });
 
     // Pemilik & Karyawan Toko (Supplier, Barang Masuk, Mutasi)
