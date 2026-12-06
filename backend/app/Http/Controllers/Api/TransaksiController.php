@@ -70,12 +70,17 @@ class TransaksiController extends Controller
 
                 DB::table('produk')->where('id', $produk->id)->decrement('stok', $item['jumlah']);
 
-                $subtotal = $produk->harga_jual * $item['jumlah'];
+                $hargaSatuan = ($data['tipe_pembeli'] === 'reseller' && isset($produk->harga_grosir) && $produk->harga_grosir > 0)
+                    ? $produk->harga_grosir
+                    : $produk->harga_jual;
+
+                $subtotal = $hargaSatuan * $item['jumlah'];
                 $total += $subtotal;
                 $baris[] = [
                     'produk_id' => $produk->id,
                     'jumlah' => $item['jumlah'],
-                    'harga' => $produk->harga_jual,
+                    'harga' => $hargaSatuan,
+                    'harga_beli' => $produk->harga_beli ?? 0,
                     'subtotal' => $subtotal,
                     'created_at' => now(),
                     'updated_at' => now(),

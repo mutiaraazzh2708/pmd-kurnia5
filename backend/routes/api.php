@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BarangMasukController;
+use App\Http\Controllers\Api\LaporanController;
 use App\Http\Controllers\Api\MutasiController;
 use App\Http\Controllers\Api\ProdukController;
 use App\Http\Controllers\Api\ReturController;
@@ -37,6 +38,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/produk/{id}', [ProdukController::class, 'update']);
         Route::delete('/produk/{id}', [ProdukController::class, 'destroy']);
         Route::get('/riwayat-harga', [RiwayatHargaController::class, 'index']);
+        Route::get('/laba-kotor', [LaporanController::class, 'labaKotor']);
+        Route::get('/laporan-keuangan', [LaporanController::class, 'laporanKeuangan']);
     });
 
     // Pemilik & Karyawan Toko (Supplier, Barang Masuk, Mutasi)

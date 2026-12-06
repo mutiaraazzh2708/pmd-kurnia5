@@ -312,3 +312,46 @@ Contoh pesan lain: `Keranjang tidak boleh kosong`, `Jumlah harus lebih dari 0`, 
 * **Akses:** semua role yang login
 * **Response (200 OK):** transaksi lengkap dengan `kasir` dan `detail` (tiap baris memuat `produk` berisi `id` dan `nama`)
 * **Response Gagal:** `404` jika id tidak ada
+
+
+---
+
+## 5. Laporan Laba Kotor & Keuangan (Sprint 4)
+
+Semua endpoint laporan memerlukan `Authorization: Bearer <TOKEN>` dan khusus role `pemilik`.
+
+### 5.1 Laba Kotor per Periode (US-17)
+* **Endpoint:** `GET /api/laba-kotor`
+* **Akses:** Khusus `pemilik`
+* **Query opsional:**
+  * `periode`: `hari_ini`, `minggu_ini`, `bulan_ini` (default), `semua`
+  * `tanggal_mulai` & `tanggal_selesai`: format `YYYY-MM-DD` (jika diisi, override `periode`)
+* **Response (200 OK):**
+```json
+{
+  "periode": "bulan_ini",
+  "tanggal_mulai": "2026-12-01",
+  "tanggal_selesai": "2026-12-31",
+  "jumlah_transaksi": 12,
+  "total_penjualan": 1500000,
+  "total_modal": 1200000,
+  "laba_kotor": 300000,
+  "margin_persen": 20,
+  "rincian_produk": [
+    {
+      "produk_id": 1,
+      "nama": "Gula Pasir",
+      "qty_terjual": 10,
+      "penjualan": 150000,
+      "modal": 120000,
+      "laba_kotor": 30000
+    }
+  ]
+}
+```
+
+### 5.2 Laporan Keuangan (US-19)
+* **Endpoint:** `GET /api/laporan-keuangan`
+* **Akses:** Khusus `pemilik`
+* **Query opsional:** `periode` (`hari_ini`, `minggu_ini`, `bulan_ini`, `semua`) atau `tanggal_mulai` & `tanggal_selesai` (`YYYY-MM-DD`)
+* **Response (200 OK):** memuat `ringkasan` (`total_penjualan`, `jumlah_transaksi`, `total_retur`, `jumlah_retur`, `penjualan_bersih`, `total_pembelian`, `jumlah_barang_masuk`, `arus_kas_bersih`), `penjualan_per_metode`, `daftar_penjualan`, `daftar_retur`, dan `daftar_pembelian`.
