@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class BarangMasuk extends Model
 {
     protected $table = 'barang_masuk';
-    protected $fillable = ['supplier_id', 'user_id', 'tanggal', 'catatan'];
+    protected $fillable = ['supplier_id', 'nomor_nota', 'user_id', 'tanggal', 'catatan'];
 
     public function supplier()
     {

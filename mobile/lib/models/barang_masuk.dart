@@ -2,6 +2,7 @@ class BarangMasuk {
   final int? id;
   final int supplierId;
   final String supplierNama;
+  final String nomorNota;
   final int produkId;
   final String produkNama;
   final int jumlah;
@@ -13,6 +14,7 @@ class BarangMasuk {
     this.id,
     required this.supplierId,
     this.supplierNama = '',
+    this.nomorNota = '',
     required this.produkId,
     this.produkNama = '',
     required this.jumlah,
@@ -27,7 +29,6 @@ class BarangMasuk {
   static double _toDouble(dynamic v) =>
       v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
 
-  // TODO-SESUAIKAN: key JSON dengan response backend
   factory BarangMasuk.fromJson(Map<String, dynamic> json) {
     final supplier = json['supplier'];
     final produk = json['produk'];
@@ -37,6 +38,7 @@ class BarangMasuk {
       supplierNama: supplier is Map
           ? (supplier['nama']?.toString() ?? '')
           : (json['supplier_nama']?.toString() ?? ''),
+      nomorNota: json['nomor_nota']?.toString() ?? '',
       produkId: _toInt(json['produk_id']),
       produkNama: produk is Map
           ? (produk['nama']?.toString() ?? '')
@@ -44,7 +46,7 @@ class BarangMasuk {
       jumlah: _toInt(json['jumlah']),
       hargaBeli: _toDouble(json['harga_beli']),
       tanggal: json['tanggal']?.toString() ?? '',
-      keterangan: json['keterangan']?.toString() ?? '',
+      keterangan: (json['keterangan'] ?? json['catatan'])?.toString() ?? '',
     );
   }
 }

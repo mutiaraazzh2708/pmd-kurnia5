@@ -76,5 +76,5 @@ class StokUtil {
   /// Memakai 'stok_gudang'; kalau tidak ada, jatuh ke 'stok' (field lama).
   static int? gudang(dynamic p) => _int(p['stok_gudang'] ?? p['stok']);
 
-  static int? toko(dynamic p) => _int(p['stok_toko']);
+  static int? toko(dynamic p) => _int(p['stok_toko'] ?? p['stok']);
 }

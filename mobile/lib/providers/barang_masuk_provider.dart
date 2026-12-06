@@ -30,6 +30,7 @@ class BarangMasukProvider extends ChangeNotifier {
 
   Future<void> tambah({
     required int supplierId,
+    String nomorNota = '',
     required int produkId,
     required int jumlah,
     required double hargaBeli,
@@ -38,6 +39,7 @@ class BarangMasukProvider extends ChangeNotifier {
   }) async {
     final result = await BarangMasukService.tambahBarangMasuk(
       supplierId: supplierId,
+      nomorNota: nomorNota,
       produkId: produkId,
       jumlah: jumlah,
       hargaBeli: hargaBeli,

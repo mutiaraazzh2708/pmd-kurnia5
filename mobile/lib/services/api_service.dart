@@ -17,7 +17,7 @@ class ApiException implements Exception {
 
 class ApiService {
   // Emulator Android: 10.0.2.2. Untuk HP fisik gunakan IP WiFi laptop
-  static const String baseUrl = 'http://10.249.83.93:8000/api';
+  static const String baseUrl = 'http://192.168.43.93:8000/api';
 
   static const _storage = FlutterSecureStorage();
   static const _tokenKey = 'auth_token';
@@ -164,6 +164,27 @@ class ApiService {
       }
     } catch (_) {}
     return [];
+  }
+
+  static Future<List<dynamic>> getStok() async {
+    final token = await getToken();
+    final url = Uri.parse('$baseUrl/stok');
+
+    final response = await http.get(
+      url,
+      headers: {
+        'Accept': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
+      },
+    ).timeout(const Duration(seconds: 15));
+
+    if (response.statusCode == 200) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is List) return decoded;
+      if (decoded is Map && decoded['data'] is List) return decoded['data'];
+      return [];
+    }
+    throw ApiException('Gagal memuat stok (${response.statusCode})');
   }
 
   static Future<Map<String, dynamic>> tambahProduk({

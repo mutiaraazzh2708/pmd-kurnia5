@@ -5,13 +5,13 @@ use App\Http\Controllers\Api\BarangMasukController;
 use App\Http\Controllers\Api\MutasiController;
 use App\Http\Controllers\Api\ProdukController;
 use App\Http\Controllers\Api\ReturController;
+use App\Http\Controllers\Api\RiwayatHargaController;
 use App\Http\Controllers\Api\SatuanController;
 use App\Http\Controllers\Api\StokController;
+use App\Http\Controllers\Api\SupplierController;
 use App\Http\Controllers\Api\TransaksiController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\SupplierController;
-use App\Http\Controllers\Api\RiwayatHargaController;
 
 Route::post('/login', [AuthController::class, 'login']);
 
@@ -19,8 +19,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', fn (Request $r) => $r->user());
 
-    // Produk — semua role yang login
+    // Produk & Stok — semua role yang login
     Route::get('/produk', [ProdukController::class, 'index']);
+    Route::get('/stok', [StokController::class, 'index']);
 
     // Transaksi — semua role yang login
     Route::get('/transaksi', [TransaksiController::class, 'index']);
@@ -35,10 +36,20 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/produk', [ProdukController::class, 'store']);
         Route::put('/produk/{id}', [ProdukController::class, 'update']);
         Route::delete('/produk/{id}', [ProdukController::class, 'destroy']);
+        Route::get('/riwayat-harga', [RiwayatHargaController::class, 'index']);
+    });
+
+    // Pemilik & Karyawan Toko (Supplier, Barang Masuk, Mutasi)
+    Route::middleware('role:pemilik,karyawan_toko')->group(function () {
         Route::get('/supplier', [SupplierController::class, 'index']);
         Route::post('/supplier', [SupplierController::class, 'store']);
         Route::put('/supplier/{id}', [SupplierController::class, 'update']);
-        Route::get('/riwayat-harga', [RiwayatHargaController::class, 'index']);
+
+        Route::get('/barang-masuk', [BarangMasukController::class, 'index']);
+        Route::post('/barang-masuk', [BarangMasukController::class, 'store']);
+
+        Route::get('/mutasi', [MutasiController::class, 'index']);
+        Route::post('/mutasi', [MutasiController::class, 'store']);
     });
 
     // Khusus kasir & pemilik (baca autocomplete)

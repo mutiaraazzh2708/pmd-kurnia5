@@ -40,6 +40,7 @@ class BarangMasukService {
 
   static Future<Map<String, dynamic>> tambahBarangMasuk({
     required int supplierId,
+    String nomorNota = '',
     required int produkId,
     required int jumlah,
     required double hargaBeli,
@@ -53,6 +54,7 @@ class BarangMasukService {
         headers: await _headers(json: true),
         body: jsonEncode({
           'supplier_id': supplierId,
+          if (nomorNota.isNotEmpty) 'nomor_nota': nomorNota,
           'produk_id': produkId,
           'jumlah': jumlah,
           'harga_beli': hargaBeli,

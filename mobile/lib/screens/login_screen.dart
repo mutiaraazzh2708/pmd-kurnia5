@@ -4,7 +4,6 @@ import '../services/api_service.dart';
 import 'dashboard_screen.dart';
 import 'kasir/kasir_home_screen.dart';
 import 'pilih_peran_screen.dart';
-import 'produk_list_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final String role;
@@ -60,8 +59,6 @@ class _LoginScreenState extends State<LoginScreen> {
           destination = const KasirHomeScreen();
           break;
         case 'karyawan_toko':
-          destination = const ProdukListScreen();
-          break;
         case 'pemilik':
         default:
           destination = const DashboardScreen();

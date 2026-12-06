@@ -94,6 +94,7 @@ class _BarangMasukPageState extends State<BarangMasukPage> {
                   b.produkNama.isEmpty ? 'Produk #${b.produkId}' : b.produkNama),
               subtitle: Text(
                 '$supplier • ${fmtTanggal(b.tanggal)}'
+                    '${b.nomorNota.isNotEmpty ? ' • Nota: ${b.nomorNota}' : ''}'
                     '${b.keterangan.isNotEmpty ? '\n${b.keterangan}' : ''}',
               ),
               isThreeLine: b.keterangan.isNotEmpty,
@@ -119,6 +120,7 @@ class BarangMasukFormPage extends StatefulWidget {
 
 class _BarangMasukFormPageState extends State<BarangMasukFormPage> {
   final _formKey = GlobalKey<FormState>();
+  final _nota = TextEditingController();
   final _jumlah = TextEditingController();
   final _harga = TextEditingController();
   final _ket = TextEditingController();
@@ -139,6 +141,7 @@ class _BarangMasukFormPageState extends State<BarangMasukFormPage> {
 
   @override
   void dispose() {
+    _nota.dispose();
     _jumlah.dispose();
     _harga.dispose();
     _ket.dispose();
@@ -179,6 +182,7 @@ class _BarangMasukFormPageState extends State<BarangMasukFormPage> {
     try {
       await context.read<BarangMasukProvider>().tambah(
         supplierId: _supplierId!,
+        nomorNota: _nota.text.trim(),
         produkId: _produkId!,
         jumlah: int.parse(_jumlah.text.trim()),
         hargaBeli: double.parse(_harga.text.trim()),
@@ -224,6 +228,12 @@ class _BarangMasukFormPageState extends State<BarangMasukFormPage> {
                   .toList(),
               onChanged: (v) => setState(() => _supplierId = v),
               validator: (v) => v == null ? 'Pilih supplier' : null,
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _nota,
+              decoration: const InputDecoration(
+                  labelText: 'Nomor Nota (opsional)'),
             ),
             const SizedBox(height: 14),
             DropdownButtonFormField<int>(

@@ -35,7 +35,7 @@ class _StokPageState extends State<StokPage> {
       _error = null;
     });
     try {
-      final list = await ApiService.getProduk();
+      final list = await ApiService.getStok();
       if (!mounted) return;
       setState(() {
         _produk = list;
@@ -139,7 +139,10 @@ class _StokPageState extends State<StokPage> {
           final p = data[i];
           final stok = _stokOf(p);
           final menipis = stok != null && stok <= _batasMenipis;
-          final satuan = '${p['satuan_dasar'] ?? ''}';
+          final satuanRaw = p['satuan'];
+          final satuan = satuanRaw is Map
+              ? '${satuanRaw['nama'] ?? ''}'
+              : '${satuanRaw ?? p['satuan_dasar'] ?? ''}';
           final warna = menipis ? Colors.red : kPrimary;
 
           return Card(
