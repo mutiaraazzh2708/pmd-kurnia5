@@ -20,6 +20,8 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', fn (Request $r) => $r->user());
+    Route::get('/retur', [ReturController::class, 'index']);
+    Route::post('/retur', [ReturController::class, 'store']);
 
     // Produk & Stok — semua role yang login
     Route::get('/produk', [ProdukController::class, 'index']);
