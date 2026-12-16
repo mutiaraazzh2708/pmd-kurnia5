@@ -18,6 +18,7 @@ class Produk extends Model
         'harga_jual',
         'harga_grosir',
         'stok',
+        'stok_gudang',
     ];
 
     public function satuan()
