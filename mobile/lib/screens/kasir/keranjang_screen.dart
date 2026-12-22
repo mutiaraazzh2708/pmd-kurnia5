@@ -39,7 +39,7 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
   late final List<ItemKeranjang> _items = widget.items;
 
   late String _tipePembeli = widget.tipeAwal; // 'eceran' atau 'grosir'
-  String _metodeBayar = 'tunai'; // 'tunai', 'transfer', 'qris'
+  String _metodeBayar = 'tunai'; // 'tunai', 'qris'
 
   bool _menyimpan = false;
   String? _errorValidasi;
@@ -124,7 +124,7 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
     }
 
     const kPrimary = Color(0xFF1B3252);
-    final tipeLabel = _tipePembeli == 'eceran' ? 'Umum' : 'Reseller';
+    final tipeLabel = _tipePembeli == 'eceran' ? 'Eceran' : 'Grosir';
     final metodeLabel = _metodeBayar.toUpperCase();
 
     // Dialog Konfirmasi sesuai Figma 05 - KONFIRMASI SIMPAN
@@ -298,7 +298,7 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
                                   ),
                                   alignment: Alignment.center,
                                   child: Text(
-                                    'Pembeli Umum',
+                                    'Eceran (Umum)',
                                     style: TextStyle(
                                       color: _tipePembeli == 'eceran'
                                           ? Colors.white
@@ -324,7 +324,7 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
                                   ),
                                   alignment: Alignment.center,
                                   child: Text(
-                                    'Reseller',
+                                    'Grosir (Dijual Lagi)',
                                     style: TextStyle(
                                       color: _tipePembeli == 'grosir'
                                           ? Colors.white
@@ -385,7 +385,7 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
                                         Text(
                                           _tipePembeli == 'eceran'
                                               ? rupiah(item.hargaEceran)
-                                              : 'Reseller ${rupiah(item.hargaGrosir)}',
+                                              : 'Grosir ${rupiah(item.hargaGrosir)}',
                                           style: TextStyle(
                                             color: Colors.grey.shade500,
                                             fontSize: 12,
@@ -489,7 +489,7 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
                         ),
                         child: Row(
                           children: [
-                            for (final m in ['tunai', 'transfer', 'qris'])
+                            for (final m in ['tunai', 'qris'])
                               Expanded(
                                 child: GestureDetector(
                                   onTap: () =>

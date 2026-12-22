@@ -16,7 +16,6 @@ class _ProdukListScreenState extends State<ProdukListScreen> {
   bool _isLoading = true;
   String _userRole = 'pemilik';
   final TextEditingController _searchController = TextEditingController();
-  int _selectedTab = 1;
 
   @override
   void initState() {
@@ -290,9 +289,6 @@ class _ProdukListScreenState extends State<ProdukListScreen> {
                 ),
               ),
             ),
-
-          // Bottom Nav
-          _buildBottomNav(context),
         ],
       ),
     );
@@ -468,55 +464,6 @@ class _ProdukListScreenState extends State<ProdukListScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildBottomNav(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 12, offset: const Offset(0, -2))],
-      ),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).padding.bottom + 8,
-        top: 8,
-        left: 24,
-        right: 24,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: _buildNavItem(0, Icons.home_outlined, 'Beranda'),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(child: _buildNavItem(1, Icons.inventory_2_outlined, 'Produk')),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavItem(int index, IconData icon, String label) {
-    final isSelected = _selectedTab == index;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
-      decoration: BoxDecoration(
-        color: isSelected ? kPrimary : Colors.transparent,
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: isSelected ? Colors.white : Colors.grey.shade500, size: 20),
-          if (isSelected) ...[
-            const SizedBox(width: 8),
-            Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14)),
-          ],
-        ],
-      ),
     );
   }
 }

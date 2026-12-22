@@ -21,7 +21,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _isLoading = true;
   String _userName = 'Pengguna';
   String _userRole = 'pemilik';
-  int _selectedTab = 0;
 
   @override
   void initState() {
@@ -46,7 +45,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const PilihPeranScreen()),
-          (route) => false,
+      (route) => false,
     );
   }
 
@@ -81,16 +80,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
           {'icon': Icons.inventory_2_outlined, 'label': 'Produk', 'sub': 'Lihat daftar produk', 'active': true, 'route': 'produk'},
           {'icon': Icons.local_shipping_outlined, 'label': 'Supplier', 'sub': 'Kelola data supplier', 'active': true, 'route': 'supplier'},
           {'icon': Icons.input_outlined, 'label': 'Barang Masuk', 'sub': 'Catat barang dari supplier', 'active': true, 'route': 'barang_masuk'},
-          {'icon': Icons.layers_outlined, 'label': 'Stok', 'sub': 'Lihat stok barang', 'active': true, 'route': 'stok'},
+          {'icon': Icons.layers_outlined, 'label': 'Stok', 'sub': 'Lihat stok gudang & toko', 'active': true, 'route': 'stok'},
           {'icon': Icons.swap_horiz_outlined, 'label': 'Mutasi', 'sub': 'Pindah stok gudang/toko', 'active': true, 'route': 'mutasi'},
-          {'icon': Icons.warehouse_outlined, 'label': 'Gudang', 'sub': 'Belum tersedia', 'active': false, 'route': null},
         ];
       default: // pemilik
         return [
           {'icon': Icons.inventory_2_outlined, 'label': 'Produk', 'sub': 'Tambah, lihat, ubah, hapus', 'active': true, 'route': 'produk'},
           {'icon': Icons.access_time_outlined, 'label': 'Riwayat Transaksi', 'sub': 'Pantau penjualan', 'active': true, 'route': 'riwayat'},
           {'icon': Icons.local_shipping_outlined, 'label': 'Supplier', 'sub': 'Kelola data supplier', 'active': true, 'route': 'supplier'},
-          {'icon': Icons.layers_outlined, 'label': 'Stok', 'sub': 'Lihat stok barang', 'active': true, 'route': 'stok'},
+          {'icon': Icons.layers_outlined, 'label': 'Stok', 'sub': 'Lihat stok gudang & toko', 'active': true, 'route': 'stok'},
           {'icon': Icons.bar_chart_outlined, 'label': 'Laporan', 'sub': 'Penjualan, laba, stok, keuangan', 'active': true, 'route': 'laporan'},
         ];
     }
@@ -104,11 +102,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (menu['active'] != true) return;
     final route = menu['route'];
     if (route == 'produk') {
-      setState(() => _selectedTab = 1);
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const ProdukListScreen()),
-      ).then((_) => setState(() => _selectedTab = 0));
+      _push(const ProdukListScreen());
     } else if (route == 'riwayat') {
       _push(const RiwayatScreen(showBottomNav: false));
     } else if (route == 'supplier') {
@@ -131,89 +125,91 @@ class _DashboardScreenState extends State<DashboardScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: kPrimary))
           : Column(
-        children: [
-          // Header
-          _buildHeader(),
+              children: [
+                // Header curved navy
+                _buildHeader(),
 
-          // Konten
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Info Card
-                  _buildInfoCard(),
-                  const SizedBox(height: 20),
+                // Konten
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Info Card
+                        _buildInfoCard(),
+                        const SizedBox(height: 20),
 
-                  // Grid Menu
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 1.1,
-                    children: _menuItems
-                        .map((menu) => _buildMenuCard(menu))
-                        .toList(),
+                        // Grid Menu
+                        GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisSpacing: 14,
+                          mainAxisSpacing: 14,
+                          childAspectRatio: 1.05,
+                          children: _menuItems
+                              .map((menu) => _buildMenuCard(menu))
+                              .toList(),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ),
-
-          // Bottom Navigation
-          _buildBottomNav(),
-        ],
-      ),
     );
   }
 
   Widget _buildHeader() {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.only(
-        top: MediaQuery.of(context).padding.top + 16,
-        left: 20,
-        right: 20,
-        bottom: 24,
-      ),
       decoration: const BoxDecoration(
         color: kPrimary,
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(24),
+          bottomRight: Radius.circular(24),
+        ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Column(
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 20, 24),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'BERANDA',
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.7),
-                  fontSize: 12,
-                  letterSpacing: 1.5,
-                  fontWeight: FontWeight.w500,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'BERANDA',
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.7),
+                      fontSize: 11,
+                      letterSpacing: 1.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Halo, $_sapaanNama',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Halo, $_sapaanNama',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                ),
+              IconButton(
+                icon: const Icon(Icons.logout, color: Colors.white70, size: 22),
+                tooltip: 'Logout',
+                onPressed: _logout,
               ),
             ],
           ),
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.white70),
-            onPressed: _logout,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -221,29 +217,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildInfoCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: kPrimaryLight,
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFFEBF3FC),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFD4E6FA)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             _roleLabel,
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
+            style: const TextStyle(
+              color: kPrimary,
               fontSize: 11,
-              letterSpacing: 1.5,
-              fontWeight: FontWeight.w600,
+              letterSpacing: 1.2,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 6),
           const Text(
             'Toko Grosir PMD Kurnia 5',
             style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
+              color: kPrimary,
+              fontSize: 17,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -251,7 +248,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Text(
             'Sistem Penjualan dan Stok',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
+              color: Colors.grey.shade600,
               fontSize: 13,
             ),
           ),
@@ -262,118 +259,72 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildMenuCard(Map<String, dynamic> menu) {
     final isActive = menu['active'] as bool;
-    return GestureDetector(
-      onTap: () => _onMenuTap(menu),
-      child: Container(
-        decoration: BoxDecoration(
-          color: isActive ? kPrimary : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: isActive
-              ? null
-              : Border.all(
-            color: Colors.grey.shade300,
-            width: 1.5,
-            style: BorderStyle.solid,
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => _onMenuTap(menu),
+        child: Container(
+          decoration: BoxDecoration(
+            color: isActive ? kPrimary : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: isActive
+                ? null
+                : Border.all(color: Colors.grey.shade300, width: 1.5),
+            boxShadow: isActive
+                ? [
+                    BoxShadow(
+                      color: kPrimary.withOpacity(0.25),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
           ),
-          boxShadow: isActive
-              ? [BoxShadow(color: kPrimary.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))]
-              : null,
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: isActive ? Colors.white.withOpacity(0.2) : Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(8),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: isActive
+                      ? Colors.white.withOpacity(0.18)
+                      : Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  menu['icon'] as IconData,
+                  color: isActive ? Colors.white : Colors.grey.shade500,
+                  size: 22,
+                ),
               ),
-              child: Icon(
-                menu['icon'] as IconData,
-                color: isActive ? Colors.white : Colors.grey.shade500,
-                size: 22,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              menu['label'],
-              style: TextStyle(
-                color: isActive ? Colors.white : Colors.black87,
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              menu['sub'],
-              style: TextStyle(
-                color: isActive ? Colors.white70 : Colors.grey.shade500,
-                fontSize: 11,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBottomNav() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 12, offset: const Offset(0, -2))],
-      ),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).padding.bottom + 8,
-        top: 8,
-        left: 24,
-        right: 24,
-      ),
-      child: Row(
-        children: [
-          Expanded(child: _buildNavItem(0, Icons.home_outlined, 'Beranda')),
-          const SizedBox(width: 12),
-          Expanded(
-            child: GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ProdukListScreen()),
-                );
-              },
-              child: _buildNavItem(1, Icons.inventory_2_outlined, 'Produk'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavItem(int index, IconData icon, String label) {
-    final isSelected = _selectedTab == index;
-    return GestureDetector(
-      onTap: () => setState(() => _selectedTab = index),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
-        decoration: BoxDecoration(
-          color: isSelected ? kPrimary : Colors.transparent,
-          borderRadius: BorderRadius.circular(30),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: isSelected ? Colors.white : Colors.grey.shade500, size: 20),
-            if (isSelected) ...[
-              const SizedBox(width: 8),
+              const Spacer(),
               Text(
-                label,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14),
+                menu['label'],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: isActive ? Colors.white : Colors.black87,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                menu['sub'],
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: isActive ? Colors.white70 : Colors.grey.shade500,
+                  fontSize: 11,
+                  height: 1.3,
+                ),
               ),
             ],
-          ],
+          ),
         ),
       ),
     );

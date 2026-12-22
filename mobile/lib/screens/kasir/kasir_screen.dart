@@ -304,7 +304,7 @@ class _KasirScreenState extends State<KasirScreen> {
                         ),
                         alignment: Alignment.center,
                         child: Text(
-                          'Pembeli Umum',
+                          'Eceran (Umum)',
                           style: TextStyle(
                             color: _tipePembeli == 'umum'
                                 ? Colors.white
@@ -329,7 +329,7 @@ class _KasirScreenState extends State<KasirScreen> {
                         ),
                         alignment: Alignment.center,
                         child: Text(
-                          'Reseller',
+                          'Grosir (Dijual Lagi)',
                           style: TextStyle(
                             color: _tipePembeli == 'reseller'
                                 ? Colors.white
@@ -452,8 +452,8 @@ class _KasirScreenState extends State<KasirScreen> {
                         ),
                         Text(
                           _tipePembeli == 'umum'
-                              ? 'Pembeli Umum (Eceran)'
-                              : 'Reseller (Grosir)',
+                              ? 'Eceran (Umum)'
+                              : 'Grosir (Dijual Lagi)',
                           style: TextStyle(
                             color: Colors.white.withOpacity(0.7),
                             fontSize: 11,

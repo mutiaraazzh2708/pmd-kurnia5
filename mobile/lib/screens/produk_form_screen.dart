@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../main.dart';
 import '../services/api_service.dart';
 
@@ -13,11 +14,20 @@ class ProdukFormScreen extends StatefulWidget {
 class _ProdukFormScreenState extends State<ProdukFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _namaController;
-  late TextEditingController _satuanDasarController;
   late TextEditingController _hargaBeliController;
   late TextEditingController _hargaJualController;
+  late TextEditingController _hargaGrosirController;
   late TextEditingController _stokController;
 
+  static const List<String> _daftarSatuan = [
+    'Pcs',
+    'Dus',
+    'Renceng',
+    'Kg',
+    'Pack',
+  ];
+
+  late String _satuanTerpilih;
   bool _isLoading = false;
   String _userRole = 'pemilik';
 
@@ -28,13 +38,20 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
     super.initState();
     final p = widget.produk;
     _namaController = TextEditingController(text: p?['nama'] ?? '');
-    _satuanDasarController = TextEditingController(
-      text: p?['satuan_dasar'] ?? (p?['satuan'] != null ? p!['satuan']['nama'] : 'eceran'),
-    );
+
+    final satuanAwal = (p?['satuan_dasar'] ??
+            (p?['satuan'] != null ? p!['satuan']['nama'] : null))
+        ?.toString()
+        .trim();
+    _satuanTerpilih =
+        (satuanAwal != null && satuanAwal.isNotEmpty) ? satuanAwal : 'Pcs';
+
     _hargaBeliController = TextEditingController(
         text: p?['harga_beli'] != null ? _angkaBulat(p!['harga_beli']) : '');
     _hargaJualController = TextEditingController(
         text: p?['harga_jual'] != null ? _angkaBulat(p!['harga_jual']) : '');
+    _hargaGrosirController = TextEditingController(
+        text: p?['harga_grosir'] != null ? _angkaBulat(p!['harga_grosir']) : '');
     _stokController = TextEditingController(
         text: p?['stok'] != null ? p!['stok'].toString() : '0');
     _loadRole();
@@ -52,18 +69,21 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
 
   String get _roleLabel {
     switch (_userRole) {
-      case 'kasir': return 'KASIR';
-      case 'karyawan_toko': return 'KARYAWAN TOKO';
-      default: return 'PEMILIK';
+      case 'kasir':
+        return 'KASIR';
+      case 'karyawan_toko':
+        return 'KARYAWAN TOKO';
+      default:
+        return 'PEMILIK';
     }
   }
 
   @override
   void dispose() {
     _namaController.dispose();
-    _satuanDasarController.dispose();
     _hargaBeliController.dispose();
     _hargaJualController.dispose();
+    _hargaGrosirController.dispose();
     _stokController.dispose();
     super.dispose();
   }
@@ -73,9 +93,12 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
     setState(() => _isLoading = true);
 
     final nama = _namaController.text.trim();
-    final satuanDasar = _satuanDasarController.text.trim();
+    final satuanDasar = _satuanTerpilih;
     final hargaBeli = double.tryParse(_hargaBeliController.text.trim()) ?? 0;
     final hargaJual = double.tryParse(_hargaJualController.text.trim()) ?? 0;
+    final grosirText = _hargaGrosirController.text.trim();
+    final hargaGrosir =
+        grosirText.isEmpty ? null : double.tryParse(grosirText);
     final stok = int.tryParse(_stokController.text.trim()) ?? 0;
 
     Map<String, dynamic> result;
@@ -86,6 +109,7 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
         satuanDasar: satuanDasar,
         hargaBeli: hargaBeli,
         hargaJual: hargaJual,
+        hargaGrosir: hargaGrosir,
         stok: stok,
       );
     } else {
@@ -94,6 +118,7 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
         satuanDasar: satuanDasar,
         hargaBeli: hargaBeli,
         hargaJual: hargaJual,
+        hargaGrosir: hargaGrosir,
         stokAwal: stok,
       );
     }
@@ -123,12 +148,14 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 48, height: 48,
+                width: 48,
+                height: 48,
                 decoration: BoxDecoration(
                   color: Colors.red.shade50,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.delete_outline, color: Colors.red, size: 28),
+                child: const Icon(Icons.delete_outline,
+                    color: Colors.red, size: 28),
               ),
               const SizedBox(height: 16),
               const Text('Hapus produk?',
@@ -160,8 +187,8 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
                     child: ElevatedButton(
                       onPressed: () async {
                         Navigator.pop(ctx);
-                        final ok =
-                            await ApiService.deleteProduk(widget.produk!['id']);
+                        final ok = await ApiService.deleteProduk(
+                            widget.produk!['id']);
                         if (!mounted) return;
                         if (ok) {
                           Navigator.pop(context, true);
@@ -196,58 +223,71 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final pilihanSatuan = <String>{..._daftarSatuan, _satuanTerpilih}.toList();
+
     return Scaffold(
       backgroundColor: kBackground,
       body: Column(
         children: [
-          // Header
+          // Header curved navy
           Container(
             width: double.infinity,
-            padding: EdgeInsets.only(
-              top: MediaQuery.of(context).padding.top + 16,
-              left: 20, right: 20, bottom: 20,
+            decoration: const BoxDecoration(
+              color: kPrimary,
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(24),
+                bottomRight: Radius.circular(24),
+              ),
             ),
-            color: kPrimary,
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
-                  onPressed: () => Navigator.pop(context),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 20, 20),
+                child: Row(
                   children: [
-                    Text(
-                      _roleLabel,
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.7),
-                        fontSize: 11,
-                        letterSpacing: 1.5,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back, color: Colors.white),
+                      onPressed: () => Navigator.pop(context),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      isEdit ? 'Edit Produk' : 'Tambah Produk',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    const SizedBox(width: 4),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _roleLabel,
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.7),
+                            fontSize: 11,
+                            letterSpacing: 1.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isEdit ? 'Edit Produk' : 'Tambah Produk',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
 
           // Form
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                MediaQuery.of(context).padding.bottom + 24,
+              ),
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -265,24 +305,30 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // SATUAN DASAR (Sesuai Figma: teks input mis. 'eceran')
-                    _buildLabel('SATUAN DASAR'),
-                    TextFormField(
-                      controller: _satuanDasarController,
-                      decoration: _inputDecoration(
-                          hint: 'Contoh: eceran'),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Satuan dasar wajib diisi'
-                          : null,
+                    // SATUAN PRODUK (Dropdown standar)
+                    _buildLabel('SATUAN PRODUK'),
+                    DropdownButtonFormField<String>(
+                      value: _satuanTerpilih,
+                      decoration: _inputDecoration(),
+                      items: pilihanSatuan
+                          .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _satuanTerpilih = v);
+                      },
                     ),
                     const SizedBox(height: 16),
 
-                    // HARGA BELI
-                    _buildLabel('HARGA BELI'),
+                    // HARGA BELI (MODAL)
+                    _buildLabel('HARGA BELI (MODAL)'),
                     TextFormField(
                       controller: _hargaBeliController,
                       keyboardType: TextInputType.number,
-                      decoration: _inputDecoration(hint: 'Rp'),
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: _inputDecoration(
+                        hint: 'Contoh: 12000',
+                        prefixText: 'Rp ',
+                      ),
                       validator: (v) {
                         if (v == null || v.trim().isEmpty) {
                           return 'Harga beli wajib diisi';
@@ -295,12 +341,17 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // HARGA JUAL
-                    _buildLabel('HARGA JUAL'),
+                    // HARGA JUAL ECERAN
+                    _buildLabel('HARGA JUAL ECERAN'),
                     TextFormField(
                       controller: _hargaJualController,
                       keyboardType: TextInputType.number,
-                      decoration: _inputDecoration(hint: 'Rp'),
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: _inputDecoration(
+                        hint: 'Contoh: 15000',
+                        prefixText: 'Rp ',
+                        helperText: 'Harga untuk pembeli biasa (eceran)',
+                      ),
                       validator: (v) {
                         if (v == null || v.trim().isEmpty) {
                           return 'Harga jual wajib diisi';
@@ -313,12 +364,41 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // STOK AWAL
-                    _buildLabel('STOK AWAL'),
+                    // HARGA GROSIR (DIJUAL LAGI)
+                    _buildLabel('HARGA GROSIR (DIJUAL LAGI) — OPSIONAL'),
+                    TextFormField(
+                      controller: _hargaGrosirController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: _inputDecoration(
+                        hint: 'Contoh: 13500',
+                        prefixText: 'Rp ',
+                        helperText:
+                            'Harga untuk pembeli yang dijual lagi (kosongkan jika otomatis 90%)',
+                      ),
+                      validator: (v) {
+                        if (v != null &&
+                            v.trim().isNotEmpty &&
+                            double.tryParse(v.trim()) == null) {
+                          return 'Harga grosir harus berupa angka';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    // STOK AWAL TOKO
+                    _buildLabel(isEdit ? 'STOK TOKO' : 'STOK AWAL TOKO'),
                     TextFormField(
                       controller: _stokController,
                       keyboardType: TextInputType.number,
-                      decoration: _inputDecoration(hint: '0'),
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: _inputDecoration(
+                        hint: '0',
+                        helperText: isEdit
+                            ? 'Jumlah stok saat ini di etalase toko'
+                            : 'Boleh 0 jika stok masuk dicatat lewat Gudang (Barang Masuk)',
+                      ),
                       validator: (v) {
                         if (v == null || v.trim().isEmpty) {
                           return 'Stok wajib diisi';
@@ -329,7 +409,7 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 28),
 
                     // Tombol Simpan
                     SizedBox(
@@ -340,12 +420,13 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
                           backgroundColor: kPrimary,
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
+                              borderRadius: BorderRadius.circular(12)),
                           elevation: 0,
                         ),
                         child: _isLoading
                             ? const SizedBox(
-                                width: 20, height: 20,
+                                width: 20,
+                                height: 20,
                                 child: CircularProgressIndicator(
                                     strokeWidth: 2, color: Colors.white),
                               )
@@ -360,7 +441,7 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
                     ),
                     const SizedBox(height: 12),
 
-                    // Tombol Hapus Produk (hanya di mode Edit)
+                    // Tombol Hapus Produk (mode Edit) atau Batal (mode Tambah)
                     if (isEdit)
                       OutlinedButton.icon(
                         onPressed: _hapusProduk,
@@ -368,22 +449,22 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
                             color: Colors.red, size: 18),
                         label: const Text('Hapus Produk',
                             style: TextStyle(
-                                color: Colors.red, fontWeight: FontWeight.w600)),
+                                color: Colors.red,
+                                fontWeight: FontWeight.w600)),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
+                              borderRadius: BorderRadius.circular(12)),
                           side: const BorderSide(color: Colors.red),
                         ),
                       )
-                    // Tombol Batal (hanya di mode Tambah)
                     else
                       OutlinedButton(
                         onPressed: () => Navigator.pop(context),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
+                              borderRadius: BorderRadius.circular(12)),
                           side: BorderSide(color: Colors.grey.shade400),
                         ),
                         child: const Text('Batal',
@@ -392,16 +473,11 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
                                 fontWeight: FontWeight.w500,
                                 fontSize: 16)),
                       ),
-
-                    const SizedBox(height: 24),
                   ],
                 ),
               ),
             ),
           ),
-
-          // Bottom Nav
-          _buildBottomNav(context),
         ],
       ),
     );
@@ -422,75 +498,37 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
     );
   }
 
-  InputDecoration _inputDecoration({String hint = ''}) {
+  InputDecoration _inputDecoration({
+    String hint = '',
+    String? prefixText,
+    String? helperText,
+  }) {
     return InputDecoration(
       hintText: hint,
       hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
+      prefixText: prefixText,
+      helperText: helperText,
+      helperMaxLines: 2,
+      helperStyle: TextStyle(color: Colors.grey.shade600, fontSize: 11),
       filled: true,
       fillColor: Colors.white,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide(color: Colors.grey.shade300),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide(color: Colors.grey.shade300),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: kPrimary, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: Colors.red),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-    );
-  }
-
-  Widget _buildBottomNav(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 12, offset: const Offset(0, -2))],
-      ),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).padding.bottom + 8,
-        top: 8, left: 24, right: 24,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: _navItem(0, Icons.home_outlined, 'Beranda', false),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(child: _navItem(1, Icons.inventory_2_outlined, 'Produk', true)),
-        ],
-      ),
-    );
-  }
-
-  Widget _navItem(int index, IconData icon, String label, bool isSelected) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
-      decoration: BoxDecoration(
-        color: isSelected ? kPrimary : Colors.transparent,
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: isSelected ? Colors.white : Colors.grey.shade500, size: 20),
-          if (isSelected) ...[
-            const SizedBox(width: 8),
-            Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14)),
-          ],
-        ],
-      ),
     );
   }
 }

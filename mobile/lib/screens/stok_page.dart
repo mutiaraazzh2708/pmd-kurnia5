@@ -7,7 +7,8 @@ import 'barang_masuk_page.dart';
 import 'mutasi_page.dart';
 
 class StokPage extends StatefulWidget {
-  const StokPage({super.key});
+  final String lokasiAwal;
+  const StokPage({super.key, this.lokasiAwal = 'Gudang'});
 
   @override
   State<StokPage> createState() => _StokPageState();
@@ -21,11 +22,12 @@ class _StokPageState extends State<StokPage> {
   bool _loading = true;
   String? _error;
   String _query = '';
-  String _lokasi = 'Gudang'; // 'Gudang' atau 'Toko'
+  late String _lokasi; // 'Gudang' atau 'Toko'
 
   @override
   void initState() {
     super.initState();
+    _lokasi = widget.lokasiAwal;
     _load();
   }
 

@@ -48,7 +48,7 @@ class KasirHomeScreen extends StatelessWidget {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.logout, color: Colors.white70, size: 20),
+                          icon: const Icon(Icons.logout, color: Colors.white70, size: 22),
                           tooltip: 'Logout',
                           onPressed: () async {
                             await ApiService.logout();
@@ -128,208 +128,50 @@ class KasirHomeScreen extends StatelessWidget {
 
                   const SizedBox(height: 20),
 
-                  // Menu Grid Sesuai Figma
+                  // Kartu Transaksi Utama (Full-width Navy)
+                  _buildNavyCard(
+                    context: context,
+                    icon: Icons.receipt_long_outlined,
+                    title: 'Transaksi',
+                    subtitle: 'Catat penjualan & cetak struk',
+                    height: 132,
+                    isLarge: true,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const KasirScreen()),
+                    ),
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  // Riwayat & Retur sejajar 2 kolom (sama-sama Navy)
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Kolom Kiri: Transaksi (Tinggi) & Retur
                       Expanded(
-                        child: Column(
-                          children: [
-                            // Card Transaksi (Navy Besar)
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (_) => const KasirScreen()),
-                                );
-                              },
-                              child: Container(
-                                width: double.infinity,
-                                height: 160,
-                                padding: const EdgeInsets.all(18),
-                                decoration: BoxDecoration(
-                                  color: kPrimary,
-                                  borderRadius: BorderRadius.circular(18),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: kPrimary.withOpacity(0.25),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      width: 44,
-                                      height: 44,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.18),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: const Icon(
-                                        Icons.receipt_long_outlined,
-                                        color: Colors.white,
-                                        size: 24,
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    const Text(
-                                      'Transaksi',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Catat penjualan',
-                                      style: TextStyle(
-                                        color: Colors.white.withOpacity(0.7),
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: 14),
-
-                            // Card Retur (Putih)
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (_) => const ReturScreen()),
-                                );
-                              },
-                              child: Container(
-                                width: double.infinity,
-                                height: 115,
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(18),
-                                  border: Border.all(color: Colors.grey.shade200),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.03),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ],
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      width: 38,
-                                      height: 38,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFEBF3FC),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: const Icon(
-                                        Icons.assignment_return_outlined,
-                                        color: kPrimary,
-                                        size: 20,
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    const Text(
-                                      'Retur',
-                                      style: TextStyle(
-                                        color: kPrimary,
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Catat pengembalian',
-                                      style: TextStyle(
-                                        color: Colors.grey.shade500,
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
+                        child: _buildNavyCard(
+                          context: context,
+                          icon: Icons.access_time_outlined,
+                          title: 'Riwayat',
+                          subtitle: 'Lihat transaksi',
+                          height: 142,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const RiwayatScreen()),
+                          ),
                         ),
                       ),
-
                       const SizedBox(width: 14),
-
-                      // Kolom Kanan: Riwayat
                       Expanded(
-                        child: Column(
-                          children: [
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (_) => const RiwayatScreen()),
-                                );
-                              },
-                              child: Container(
-                                width: double.infinity,
-                                height: 120,
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: kPrimary,
-                                  borderRadius: BorderRadius.circular(18),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: kPrimary.withOpacity(0.25),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      width: 38,
-                                      height: 38,
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.18),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: const Icon(
-                                        Icons.access_time_outlined,
-                                        color: Colors.white,
-                                        size: 20,
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    const Text(
-                                      'Riwayat',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Lihat transaksi',
-                                      style: TextStyle(
-                                        color: Colors.white.withOpacity(0.7),
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
+                        child: _buildNavyCard(
+                          context: context,
+                          icon: Icons.assignment_return_outlined,
+                          title: 'Retur',
+                          subtitle: 'Catat pengembalian',
+                          height: 142,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const ReturScreen()),
+                          ),
                         ),
                       ),
                     ],
@@ -342,6 +184,86 @@ class KasirHomeScreen extends StatelessWidget {
           // Floating Bottom Nav
           const KasirBottomNav(currentIndex: 0),
         ],
+      ),
+    );
+  }
+
+  Widget _buildNavyCard({
+    required BuildContext context,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required double height,
+    required VoidCallback onTap,
+    bool isLarge = false,
+  }) {
+    const kPrimary = Color(0xFF1B3252);
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          width: double.infinity,
+          height: height,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: kPrimary,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: kPrimary.withOpacity(0.25),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.18),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, color: Colors.white, size: 22),
+                  ),
+                  if (isLarge)
+                    Icon(
+                      Icons.arrow_forward_ios,
+                      color: Colors.white.withOpacity(0.7),
+                      size: 16,
+                    ),
+                ],
+              ),
+              const Spacer(),
+              Text(
+                title,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: isLarge ? 18 : 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.75),
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

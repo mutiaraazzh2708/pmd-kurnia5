@@ -15,6 +15,7 @@ class ReturScreen extends StatefulWidget {
 class _ReturScreenState extends State<ReturScreen> {
   final _formKey = GlobalKey<FormState>();
   final _qtyCtrl = TextEditingController(text: '1');
+  final _alasanLainnyaCtrl = TextEditingController();
   String? _alasanTerpilih = 'Barang rusak';
 
   List<Transaksi> _daftarTrx = [];
@@ -42,6 +43,7 @@ class _ReturScreenState extends State<ReturScreen> {
   @override
   void dispose() {
     _qtyCtrl.dispose();
+    _alasanLainnyaCtrl.dispose();
     super.dispose();
   }
 
@@ -119,11 +121,15 @@ class _ReturScreenState extends State<ReturScreen> {
 
     setState(() => _menyimpan = true);
     try {
+      final alasanFinal = _alasanTerpilih == 'Lainnya'
+          ? _alasanLainnyaCtrl.text.trim()
+          : (_alasanTerpilih ?? 'Barang rusak');
+
       await KasirService.simpanRetur(
         transaksiId: _trx!.id,
         productId: _item!.productId,
         qty: int.parse(_qtyCtrl.text.trim()),
-        alasan: _alasanTerpilih ?? 'Barang rusak',
+        alasan: alasanFinal,
       );
       if (!mounted) return;
       _snack('Retur berhasil disimpan', error: false);
@@ -295,6 +301,23 @@ class _ReturScreenState extends State<ReturScreen> {
                           validator: (v) =>
                               (v == null || v.isEmpty) ? 'Alasan retur wajib dipilih' : null,
                         ),
+
+                        if (_alasanTerpilih == 'Lainnya') ...[
+                          const SizedBox(height: 12),
+                          _label('TULIS ALASAN RETUR'),
+                          TextFormField(
+                            controller: _alasanLainnyaCtrl,
+                            maxLines: 2,
+                            decoration: _inputDecoration('Contoh: Kemasan penyok saat pengiriman'),
+                            validator: (v) {
+                              if (_alasanTerpilih == 'Lainnya' &&
+                                  (v == null || v.trim().isEmpty)) {
+                                return 'Alasan retur wajib diisi';
+                              }
+                              return null;
+                            },
+                          ),
+                        ],
 
                         const SizedBox(height: 20),
 

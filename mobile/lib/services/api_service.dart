@@ -17,7 +17,7 @@ class ApiException implements Exception {
 
 class ApiService {
   // Emulator Android: 10.0.2.2. Untuk HP fisik gunakan IP WiFi laptop
-  static const String baseUrl = 'http://192.168.43.93:8000/api';
+  static const String baseUrl = 'http://192.168.1.4:8000/api';
 
   static const _storage = FlutterSecureStorage();
   static const _tokenKey = 'auth_token';
@@ -192,6 +192,7 @@ class ApiService {
     required String satuanDasar,
     required double hargaBeli,
     required double hargaJual,
+    double? hargaGrosir,
     required int stokAwal,
   }) async {
     final token = await getToken();
@@ -210,6 +211,7 @@ class ApiService {
           'satuan_dasar': satuanDasar,
           'harga_beli': hargaBeli,
           'harga_jual': hargaJual,
+          if (hargaGrosir != null) 'harga_grosir': hargaGrosir,
           'stok_awal': stokAwal,
           'stok': stokAwal,
         }),
@@ -236,6 +238,7 @@ class ApiService {
     required String satuanDasar,
     required double hargaBeli,
     required double hargaJual,
+    double? hargaGrosir,
     required int stok,
   }) async {
     final token = await getToken();
@@ -254,6 +257,7 @@ class ApiService {
           'satuan_dasar': satuanDasar,
           'harga_beli': hargaBeli,
           'harga_jual': hargaJual,
+          if (hargaGrosir != null) 'harga_grosir': hargaGrosir,
           'stok': stok,
         }),
       )
