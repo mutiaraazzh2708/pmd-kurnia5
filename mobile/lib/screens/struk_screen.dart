@@ -136,7 +136,7 @@ class StrukScreen extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  '${e.nama.isNotEmpty ? e.nama : "Produk #${e.productId}"} x${e.qty}',
+                                  '${e.labelProduk} x${e.qty}',
                                   style: const TextStyle(
                                     color: Colors.black87,
                                     fontSize: 13,

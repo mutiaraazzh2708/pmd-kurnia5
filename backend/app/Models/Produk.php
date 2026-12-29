@@ -25,6 +25,11 @@ class Produk extends Model
     {
         return $this->belongsTo(Satuan::class, 'satuan_id');
     }
+
+    public function satuanKonversi()
+    {
+        return $this->hasMany(ProdukSatuan::class, 'produk_id')->orderBy('isi');
+    }
     
     public function stok()
     {

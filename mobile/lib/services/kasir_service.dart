@@ -1,4 +1,5 @@
 import '../models/product.dart';
+import '../models/retur.dart';
 import '../models/transaksi.dart';
 import 'api_client.dart';
 
@@ -47,19 +48,33 @@ class KasirService {
     if (res is Map && res['transaksi'] is Map) {
       data = Map<String, dynamic>.from(res['transaksi'] as Map);
       if (res['detail'] is List) {
-        final listDetail = (res['detail'] as List).map((d) {
-          final mapD = Map<String, dynamic>.from(d as Map);
+        final details = res['detail'] as List;
+        final listDetail = List.generate(details.length, (i) {
+          final mapD = Map<String, dynamic>.from(details[i] as Map);
           if (mapD['nama'] == null) {
-            // Cari nama produk dari daftar items yang dikirim
-            final idx = items.indexWhere(
-              (it) => it['produk_id'] == mapD['produk_id'],
-            );
-            if (idx >= 0 && items[idx]['nama'] != null) {
-              mapD['nama'] = items[idx]['nama'];
+            final namaProduk = mapD['produk'] is Map
+                ? mapD['produk']['nama']?.toString()
+                : null;
+            final namaSatuan = mapD['nama_satuan']?.toString();
+            if (namaProduk != null && namaProduk.isNotEmpty) {
+              mapD['nama'] = (namaSatuan != null && namaSatuan.isNotEmpty)
+                  ? '$namaProduk ($namaSatuan)'
+                  : namaProduk;
+            } else if (i < items.length &&
+                items[i]['produk_id'] == mapD['produk_id'] &&
+                items[i]['nama'] != null) {
+              mapD['nama'] = items[i]['nama'];
+            } else {
+              final idx = items.indexWhere(
+                (it) => it['produk_id'] == mapD['produk_id'],
+              );
+              if (idx >= 0 && items[idx]['nama'] != null) {
+                mapD['nama'] = items[idx]['nama'];
+              }
             }
           }
           return mapD;
-        }).toList();
+        });
         data['items'] = listDetail;
       }
       if (bayar != null) data['bayar'] = bayar;
@@ -109,17 +124,28 @@ class KasirService {
 
   // ─── Retur (US-10) ───────────────────────────────────────────────────────
 
+  /// Mengambil daftar riwayat retur terbaru dari API.
+  static Future<List<ReturItem>> riwayatRetur() async {
+    final res = await ApiClient.get('/retur');
+    final list = (res is Map && res['data'] is List ? res['data'] : res) as List;
+    return list
+        .map((e) => ReturItem.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
   /// Mengirim permintaan retur ke API.
   /// Body: { transaction_id, product_id, qty, alasan }
   static Future<void> simpanRetur({
     required int transaksiId,
     required int productId,
+    int? detailTransaksiId,
     required int qty,
     required String alasan,
   }) async {
     await ApiClient.post('/retur', {
       'transaksi_id': transaksiId,
       'produk_id': productId,
+      if (detailTransaksiId != null) 'detail_transaksi_id': detailTransaksiId,
       'jumlah': qty,
       'alasan': alasan,
     });

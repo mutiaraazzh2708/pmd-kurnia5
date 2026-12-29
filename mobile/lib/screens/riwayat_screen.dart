@@ -129,7 +129,7 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                 onChanged: (v) => setState(() => _filterQuery = v.trim().toLowerCase()),
                 decoration: InputDecoration(
                   prefixIcon: Icon(Icons.search, color: Colors.grey.shade500, size: 22),
-                  hintText: 'Ketik nama produk',
+                  hintText: 'Cari no. struk, produk, atau metode...',
                   hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
@@ -174,10 +174,13 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                 var list = snapshot.data ?? [];
                 if (_filterQuery.isNotEmpty) {
                   list = list.where((t) {
-                    final cocokItem = t.items.any((i) => i.nama.toLowerCase().contains(_filterQuery));
+                    final cocokNomor = t.nomor.toLowerCase().contains(_filterQuery) ||
+                        '${t.id}'.contains(_filterQuery);
+                    final cocokItem = t.items.any((i) => i.labelProduk.toLowerCase().contains(_filterQuery));
+                    final cocokTanggal = tanggal(t.tanggal).toLowerCase().contains(_filterQuery);
                     final cocokTipe = t.tipePembeli.toLowerCase().contains(_filterQuery);
                     final cocokMetode = t.metodeBayar.toLowerCase().contains(_filterQuery);
-                    return cocokItem || cocokTipe || cocokMetode;
+                    return cocokNomor || cocokItem || cocokTanggal || cocokTipe || cocokMetode;
                   }).toList();
                 }
 
@@ -433,7 +436,7 @@ class _DetailSheet extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            '${e.nama.isNotEmpty ? e.nama : "Produk #${e.productId}"} x${e.qty}',
+                            '${e.labelProduk} x${e.qty}',
                             style: const TextStyle(fontSize: 14),
                           ),
                         ),

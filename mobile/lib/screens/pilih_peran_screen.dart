@@ -45,81 +45,92 @@ class PilihPeranScreen extends StatelessWidget {
           ),
 
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 40),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                    child: IntrinsicHeight(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 40),
 
-                  // Ikon Toko
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(
-                      Icons.storefront_outlined,
-                      color: Colors.white,
-                      size: 28,
-                    ),
-                  ),
+                            // Ikon Toko
+                            Container(
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Icon(
+                                Icons.storefront_outlined,
+                                color: Colors.white,
+                                size: 28,
+                              ),
+                            ),
 
-                  const SizedBox(height: 20),
+                            const SizedBox(height: 20),
 
-                  // Judul
-                  const Text(
-                    'Toko Grosir PMD\nKurnia 5',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                      height: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Sistem Penjualan dan Stok',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.65),
-                      fontSize: 14,
-                    ),
-                  ),
+                            // Judul
+                            const Text(
+                              'Toko Grosir PMD\nKurnia 5',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 30,
+                                fontWeight: FontWeight.bold,
+                                height: 1.2,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Sistem Penjualan dan Stok',
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.65),
+                                fontSize: 14,
+                              ),
+                            ),
 
-                  const SizedBox(height: 40),
+                            const SizedBox(height: 40),
 
-                  // Label
-                  Text(
-                    'MASUK SEBAGAI SIAPA?',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.6),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
+                            // Label
+                            Text(
+                              'MASUK SEBAGAI SIAPA?',
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.6),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.5,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
 
-                  // Daftar Peran
-                  ..._peranList.map((peran) => _buildPeranCard(context, peran)),
+                            // Daftar Peran
+                            ..._peranList.map((peran) => _buildPeranCard(context, peran)),
 
-                  const Spacer(),
+                            const Spacer(),
 
-                  // Footer
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 32),
-                    child: Text(
-                      'Setelah memilih, kamu diminta memasukkan username dan password.',
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.5),
-                        fontSize: 12,
+                            // Footer
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 32),
+                              child: Text(
+                                'Setelah memilih, kamu diminta memasukkan username dan password.',
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.5),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ],

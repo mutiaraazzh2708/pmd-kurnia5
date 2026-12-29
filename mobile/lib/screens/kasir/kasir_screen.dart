@@ -80,28 +80,111 @@ class _KasirScreenState extends State<KasirScreen> {
     ));
   }
 
-  void _tambah(Product p) {
-    final idx = _keranjang.indexWhere((e) => e.productId == p.id);
+  int _totalDasarDiKeranjang(int productId) {
+    return _keranjang
+        .where((e) => e.productId == productId)
+        .fold(0, (sum, e) => sum + e.jumlah * e.isiSatuan);
+  }
+
+  void _tambahSatuan(Product p, SatuanProduk s) {
+    final terpakai = _totalDasarDiKeranjang(p.id);
+    if (terpakai + s.isi > p.stok) {
+      _snack('Stok ${p.nama} tidak cukup (sisa ${p.stok} ${p.satuanDasar})');
+      return;
+    }
+
+    final idx = _keranjang.indexWhere(
+      (e) => e.productId == p.id && e.produkSatuanId == s.id,
+    );
+
     if (idx >= 0) {
-      if (_keranjang[idx].jumlah + 1 > p.stok) {
-        _snack('Stok ${p.nama} hanya ${p.stok}');
-        return;
-      }
       setState(() => _keranjang[idx].jumlah++);
     } else {
-      if (p.stok < 1) {
-        _snack('Stok ${p.nama} habis');
-        return;
-      }
       setState(() => _keranjang.add(ItemKeranjang(
             productId: p.id,
+            produkSatuanId: s.id,
             nama: p.nama,
-            hargaEceran: p.hargaEceran,
-            hargaGrosir: p.hargaGrosir,
+            namaSatuan: s.namaSatuan,
+            isiSatuan: s.isi,
+            hargaEceran: s.hargaJual,
+            hargaGrosir: s.hargaGrosir,
             stok: p.stok,
           )));
     }
-    _snack('${p.nama} ditambahkan ke keranjang', error: false);
+    _snack('${p.nama} (${s.namaSatuan}) ditambahkan', error: false);
+  }
+
+  void _tambah(Product p) {
+    if (p.satuanKonversi.isEmpty) {
+      _tambahSatuan(p, p.opsiSatuan.first);
+      return;
+    }
+
+    const kPrimary = Color(0xFF1B3252);
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Pilih Satuan — ${p.nama}',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: kPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Stok tersedia: ${p.stok} ${p.satuanDasar}',
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              ...p.opsiSatuan.map((s) {
+                final harga =
+                    _tipePembeli == 'umum' ? s.hargaJual : s.hargaGrosir;
+                final maks = p.stok ~/ s.isi;
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    title: Text(
+                      s.isi == 1
+                          ? s.namaSatuan
+                          : '${s.namaSatuan} (isi ${s.isi} ${p.satuanDasar})',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: kPrimary,
+                      ),
+                    ),
+                    subtitle: Text('Tersedia: $maks ${s.namaSatuan}'),
+                    trailing: Text(
+                      rupiah(harga),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: kPrimary,
+                      ),
+                    ),
+                    enabled: maks > 0,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _tambahSatuan(p, s);
+                    },
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _kartuProduk(Product p) {
@@ -183,7 +266,9 @@ class _KasirScreenState extends State<KasirScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Satuan: Eceran',
+                        p.satuanKonversi.isEmpty
+                            ? 'Satuan: ${p.satuanDasar}'
+                            : 'Satuan: ${p.satuanDasar} (+${p.satuanKonversi.length} kemasan)',
                         style: TextStyle(
                           color: Colors.grey.shade500,
                           fontSize: 11,
@@ -464,6 +549,7 @@ class _KasirScreenState extends State<KasirScreen> {
                   ),
                   GestureDetector(
                     onTap: () {
+                      final jumlahSebelum = _keranjang.length;
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -472,7 +558,13 @@ class _KasirScreenState extends State<KasirScreen> {
                             tipeAwal: _tipePembeli == 'umum' ? 'eceran' : 'grosir',
                           ),
                         ),
-                      ).then((_) => setState(() {}));
+                      ).then((_) {
+                        if (!mounted) return;
+                        setState(() {});
+                        if (jumlahSebelum > 0 && _keranjang.isEmpty) {
+                          _cari(_cariCtrl.text.trim());
+                        }
+                      });
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(

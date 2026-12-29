@@ -55,9 +55,11 @@ void main() {
       expect(StokUtil.gudang(p), 20);
       expect(StokUtil.toko(p), 7);
     });
-    test('field tidak ada → null', () {
-      expect(StokUtil.toko({'stok': 5}), isNull);
+    test('fallback ke field stok saat stok_toko/stok_gudang tidak ada', () {
+      expect(StokUtil.toko({'stok': 5}), 5);
       expect(StokUtil.gudang({'stok': 5}), 5);
+      expect(StokUtil.toko({}), isNull);
+      expect(StokUtil.gudang({}), isNull);
     });
   });
 }

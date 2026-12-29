@@ -83,4 +83,59 @@ class TransaksiStokOtomatisTest extends TestCase
         $this->assertDatabaseHas('produk', ['id' => $produkB->id, 'stok' => 2]);
         $this->assertDatabaseCount('transaksi', 0);
     }
+
+    public function test_transaksi_multi_satuan_mengurangi_stok_sesuai_konversi(): void
+    {
+        $pemilik = User::factory()->create(['role' => 'pemilik']);
+        $kasir = User::factory()->create(['role' => 'kasir']);
+        $satuan = Satuan::create(['nama' => 'Pcs']);
+
+        $resProduk = $this->actingAs($pemilik)->postJson('/api/produk', [
+            'nama' => 'Kopi Sachet',
+            'satuan_id' => $satuan->id,
+            'harga_beli' => 1000,
+            'harga_jual' => 1500,
+            'harga_grosir' => 1300,
+            'stok' => 50,
+            'satuan_konversi' => [
+                [
+                    'nama_satuan' => 'Renceng',
+                    'isi' => 10,
+                    'harga_jual' => 14000,
+                    'harga_grosir' => 12000,
+                ],
+            ],
+        ])->assertCreated();
+
+        $produkId = $resProduk->json('id');
+        $konvId = $resProduk->json('satuan_konversi.0.id');
+
+        // Jual 2 Renceng ke pembeli grosir (reseller): stok berkurang 2 * 10 = 20, harga 2 * 12000 = 24000
+        $this->actingAs($kasir)->postJson('/api/transaksi', [
+            'tipe_pembeli' => 'reseller',
+            'metode_bayar' => 'qris',
+            'items' => [
+                [
+                    'produk_id' => $produkId,
+                    'produk_satuan_id' => $konvId,
+                    'jumlah' => 2,
+                ],
+            ],
+        ])->assertCreated()
+            ->assertJsonPath('transaksi.total', 24000);
+
+        $this->assertDatabaseHas('produk', [
+            'id' => $produkId,
+            'stok' => 30,
+        ]);
+        $this->assertDatabaseHas('detail_transaksi', [
+            'produk_id' => $produkId,
+            'nama_satuan' => 'Renceng',
+            'isi_satuan' => 10,
+            'jumlah' => 2,
+            'harga' => 12000,
+            'harga_beli' => 10000,
+            'subtotal' => 24000,
+        ]);
+    }
 }

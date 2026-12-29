@@ -1,24 +1,34 @@
 import 'package:flutter/material.dart';
+import '../../models/transaksi.dart';
 import '../../services/kasir_service.dart';
 import '../../utils/format.dart';
 import '../struk_screen.dart';
+import 'qris_static_screen.dart';
 
 class ItemKeranjang {
   final int productId;
+  final int? produkSatuanId;
   final String nama;
+  final String namaSatuan;
+  final int isiSatuan;
   final int hargaEceran;
   final int hargaGrosir;
-  final int stok;
+  final int stok; // stok produk dalam satuan dasar
   int jumlah;
 
   ItemKeranjang({
     required this.productId,
+    this.produkSatuanId,
     required this.nama,
+    this.namaSatuan = 'Pcs',
+    this.isiSatuan = 1,
     required this.hargaEceran,
     required this.hargaGrosir,
     required this.stok,
     this.jumlah = 1,
   });
+
+  int get maxStokUnit => isiSatuan > 0 ? stok ~/ isiSatuan : stok;
 }
 
 class KeranjangScreen extends StatefulWidget {
@@ -59,10 +69,23 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
     );
   }
 
+  int _totalDasarDiKeranjang(int productId) {
+    return _items
+        .where((e) => e.productId == productId)
+        .fold(0, (sum, e) => sum + e.jumlah * e.isiSatuan);
+  }
+
   void _ubahJumlah(ItemKeranjang item, int delta) {
-    if (delta > 0 && item.jumlah + delta > item.stok) {
-      _snack('Stok ${item.nama} hanya tersisa ${item.stok}');
-      return;
+    if (delta > 0) {
+      final terpakai = _totalDasarDiKeranjang(item.productId);
+      if (terpakai + delta * item.isiSatuan > item.stok) {
+        final sisaUnit = (item.stok - terpakai) ~/
+            (item.isiSatuan > 0 ? item.isiSatuan : 1);
+        _snack(
+          'Stok ${item.nama} (${item.namaSatuan}) tidak cukup (sisa tambahan: ${sisaUnit < 0 ? 0 : sisaUnit} ${item.namaSatuan})',
+        );
+        return;
+      }
     }
     setState(() {
       item.jumlah += delta;
@@ -75,27 +98,36 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
 
   String? _validasi() {
     if (_items.isEmpty) return 'Keranjang masih kosong';
+    final kebutuhan = <int, int>{};
     for (final i in _items) {
       if (i.jumlah < 1) return 'Jumlah ${i.nama} minimal 1';
-      if (i.jumlah > i.stok) {
-        return 'Stok ${i.nama} tidak cukup (sisa ${i.stok})';
+      final totalDasar = (kebutuhan[i.productId] ?? 0) + i.jumlah * i.isiSatuan;
+      kebutuhan[i.productId] = totalDasar;
+      if (totalDasar > i.stok) {
+        return 'Total stok ${i.nama} tidak cukup (butuh $totalDasar, sisa ${i.stok})';
       }
     }
     if (_metodeBayar.isEmpty) return 'Metode bayar wajib dipilih';
     return null;
   }
 
+  List<Map<String, dynamic>> _buildItemsPayload() {
+    return _items
+        .map((i) => {
+              'produk_id': i.productId,
+              if (i.produkSatuanId != null)
+                'produk_satuan_id': i.produkSatuanId,
+              'jumlah': i.jumlah,
+              'nama': '${i.nama} (${i.namaSatuan})',
+            })
+        .toList();
+  }
+
   Future<void> _bayar() async {
     setState(() => _menyimpan = true);
     try {
       final trx = await KasirService.simpanTransaksi(
-        items: _items
-            .map((i) => {
-                  'produk_id': i.productId,
-                  'jumlah': i.jumlah,
-                  'nama': i.nama,
-                })
-            .toList(),
+        items: _buildItemsPayload(),
         tipe: _tipePembeli,
         metode: _metodeBayar,
         bayar: _total,
@@ -115,11 +147,38 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
     }
   }
 
+  Future<void> _bukaQrisStatis() async {
+    final totalItem = _items.fold<int>(0, (sum, i) => sum + i.jumlah);
+    final trx = await Navigator.push<Transaksi>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => QrisStaticScreen(
+          total: _total,
+          tipePembeli: _tipePembeli,
+          jumlahItem: totalItem,
+          itemsPayload: _buildItemsPayload(),
+        ),
+      ),
+    );
+
+    if (trx == null || !mounted) return;
+    _items.clear();
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => StrukScreen(transaksi: trx)),
+    );
+  }
+
   void _konfirmasi() {
     final err = _validasi();
     setState(() => _errorValidasi = err);
     if (err != null) {
       _snack(err);
+      return;
+    }
+
+    if (_metodeBayar == 'qris') {
+      _bukaQrisStatis();
       return;
     }
 
@@ -374,7 +433,7 @@ class _KeranjangScreenState extends State<KeranjangScreen> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          item.nama,
+                                          '${item.nama} (${item.namaSatuan})',
                                           style: const TextStyle(
                                             color: kPrimary,
                                             fontWeight: FontWeight.bold,

@@ -232,4 +232,157 @@ class Sprint2FungsiTest extends TestCase
         $resExceed->assertUnprocessable()
             ->assertJsonValidationErrors('jumlah');
     }
+
+    /** 7. Retur multi-satuan mengembalikan stok dalam satuan dasar & hitung refund tepat */
+    public function test_retur_multi_satuan_restores_base_stock(): void
+    {
+        $trx = Transaksi::create([
+            'user_id' => $this->kasir->id,
+            'tipe_pembeli' => 'umum',
+            'metode_bayar' => 'tunai',
+            'total' => 200000,
+        ]);
+        DetailTransaksi::create([
+            'transaksi_id' => $trx->id,
+            'produk_id' => $this->produkMinyak->id,
+            'nama_satuan' => 'Dus',
+            'isi_satuan' => 10,
+            'jumlah' => 2,
+            'harga' => 100000,
+            'subtotal' => 200000,
+        ]);
+
+        $stokAwal = $this->produkMinyak->fresh()->stok; // 20
+
+        $res = $this->actingAs($this->kasir)->postJson('/api/retur', [
+            'transaksi_id' => $trx->id,
+            'produk_id'    => $this->produkMinyak->id,
+            'jumlah'       => 1,
+            'alasan'       => 'Kemasan dus rusak',
+        ]);
+
+        $res->assertCreated()
+            ->assertJsonPath('message', 'Retur berhasil disimpan')
+            ->assertJsonPath('stok_kembali', 10)
+            ->assertJsonPath('nominal_refund', 100000);
+
+        $this->assertEquals($stokAwal + 10, $this->produkMinyak->fresh()->stok);
+    }
+
+    /** 8. Endpoint POST /api/retur hanya boleh diakses kasir */
+    public function test_non_kasir_cannot_store_retur(): void
+    {
+        $pemilik = User::factory()->create([
+            'username' => 'pemilik-retur-test',
+            'role' => 'pemilik',
+        ]);
+
+        $trx = Transaksi::create([
+            'user_id' => $this->kasir->id,
+            'tipe_pembeli' => 'umum',
+            'metode_bayar' => 'tunai',
+            'total' => 18000,
+        ]);
+        DetailTransaksi::create([
+            'transaksi_id' => $trx->id,
+            'produk_id' => $this->produkMinyak->id,
+            'jumlah' => 1,
+            'harga' => 18000,
+            'subtotal' => 18000,
+        ]);
+
+        $this->actingAs($pemilik)->postJson('/api/retur', [
+            'transaksi_id' => $trx->id,
+            'produk_id'    => $this->produkMinyak->id,
+            'jumlah'       => 1,
+            'alasan'       => 'Test akses',
+        ])->assertForbidden();
+    }
+
+    /** 9. Retur bisa memilih baris satuan spesifik (Dus vs Pcs) lewat detail_transaksi_id */
+    public function test_retur_with_detail_transaksi_id_selects_exact_unit(): void
+    {
+        $trx = Transaksi::create([
+            'user_id' => $this->kasir->id,
+            'tipe_pembeli' => 'umum',
+            'metode_bayar' => 'tunai',
+            'total' => 63000,
+        ]);
+        DetailTransaksi::create([
+            'transaksi_id' => $trx->id,
+            'produk_id' => $this->produkMinyak->id,
+            'nama_satuan' => 'Pcs',
+            'isi_satuan' => 1,
+            'jumlah' => 1,
+            'harga' => 3000,
+            'subtotal' => 3000,
+        ]);
+        $detailDus = DetailTransaksi::create([
+            'transaksi_id' => $trx->id,
+            'produk_id' => $this->produkMinyak->id,
+            'nama_satuan' => 'Dus',
+            'isi_satuan' => 24,
+            'jumlah' => 1,
+            'harga' => 60000,
+            'subtotal' => 60000,
+        ]);
+
+        $stokAwal = $this->produkMinyak->fresh()->stok;
+
+        $res = $this->actingAs($this->kasir)->postJson('/api/retur', [
+            'transaksi_id' => $trx->id,
+            'produk_id' => $this->produkMinyak->id,
+            'detail_transaksi_id' => $detailDus->id,
+            'jumlah' => 1,
+            'alasan' => 'Dus penyok',
+        ]);
+
+        $res->assertCreated()
+            ->assertJsonPath('nominal_refund', 60000)
+            ->assertJsonPath('stok_kembali', 24);
+
+        $this->assertEquals($stokAwal + 24, $this->produkMinyak->fresh()->stok);
+    }
+
+    /** 10. Detail transaksi mengembalikan sisa_retur dan sudah_retur yang akurat */
+    public function test_transaksi_show_returns_sisa_retur_and_sudah_retur(): void
+    {
+        $trx = Transaksi::create([
+            'user_id' => $this->kasir->id,
+            'tipe_pembeli' => 'umum',
+            'metode_bayar' => 'tunai',
+            'total' => 36000,
+        ]);
+        DetailTransaksi::create([
+            'transaksi_id' => $trx->id,
+            'produk_id' => $this->produkMinyak->id,
+            'nama_satuan' => 'Pack',
+            'isi_satuan' => 1,
+            'jumlah' => 1,
+            'harga' => 36000,
+            'subtotal' => 36000,
+        ]);
+
+        // Sebelum retur: sisa_retur = 1, sudah_retur = 0
+        $this->actingAs($this->kasir)
+            ->getJson('/api/transaksi/' . $trx->id)
+            ->assertOk()
+            ->assertJsonPath('detail.0.sisa_retur', 1)
+            ->assertJsonPath('detail.0.sudah_retur', 0);
+
+        // Retur 1 Pack
+        $this->actingAs($this->kasir)->postJson('/api/retur', [
+            'transaksi_id' => $trx->id,
+            'produk_id' => $this->produkMinyak->id,
+            'jumlah' => 1,
+            'alasan' => 'Barang rusak',
+        ])->assertCreated();
+
+        // Sesudah retur: sisa_retur = 0, sudah_retur = 1
+        $this->actingAs($this->kasir)
+            ->getJson('/api/transaksi/' . $trx->id)
+            ->assertOk()
+            ->assertJsonPath('detail.0.sisa_retur', 0)
+            ->assertJsonPath('detail.0.sudah_retur', 1);
+    }
 }

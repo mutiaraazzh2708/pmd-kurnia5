@@ -28,6 +28,7 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
   ];
 
   late String _satuanTerpilih;
+  final List<Map<String, dynamic>> _konversi = [];
   bool _isLoading = false;
   String _userRole = 'pemilik';
 
@@ -54,6 +55,22 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
         text: p?['harga_grosir'] != null ? _angkaBulat(p!['harga_grosir']) : '');
     _stokController = TextEditingController(
         text: p?['stok'] != null ? p!['stok'].toString() : '0');
+
+    final konvRaw = p?['satuan_konversi'];
+    if (konvRaw is List) {
+      for (final item in konvRaw) {
+        if (item is Map) {
+          _konversi.add({
+            'nama_satuan': item['nama_satuan']?.toString() ?? 'Dus',
+            'isi': int.tryParse('${item['isi']}') ?? 1,
+            'harga_jual': double.tryParse('${item['harga_jual']}') ?? 0,
+            'harga_grosir': item['harga_grosir'] != null
+                ? double.tryParse('${item['harga_grosir']}')
+                : null,
+          });
+        }
+      }
+    }
     _loadRole();
   }
 
@@ -111,6 +128,7 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
         hargaJual: hargaJual,
         hargaGrosir: hargaGrosir,
         stok: stok,
+        satuanKonversi: _konversi,
       );
     } else {
       result = await ApiService.tambahProduk(
@@ -120,6 +138,7 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
         hargaJual: hargaJual,
         hargaGrosir: hargaGrosir,
         stokAwal: stok,
+        satuanKonversi: _konversi,
       );
     }
 
@@ -305,11 +324,14 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // SATUAN PRODUK (Dropdown standar)
-                    _buildLabel('SATUAN PRODUK'),
+                    // SATUAN PRODUK (Satuan Terkecil / Dasar)
+                    _buildLabel('SATUAN TERKECIL (DASAR)'),
                     DropdownButtonFormField<String>(
                       value: _satuanTerpilih,
-                      decoration: _inputDecoration(),
+                      decoration: _inputDecoration(
+                        helperText:
+                            'Pilih satuan terkecil (misal: Pcs atau Kg). Kemasan lebih besar (Renceng/Pack/Dus) ditambah di bawah.',
+                      ),
                       items: pilihanSatuan
                           .map((s) => DropdownMenuItem(value: s, child: Text(s)))
                           .toList(),
@@ -409,7 +431,92 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 20),
+
+                    // SATUAN TAMBAHAN & KONVERSI
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: _buildLabel('SATUAN TAMBAHAN (OPSIONAL)'),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton.icon(
+                          onPressed: _tambahKonversiDialog,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('Tambah Satuan'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: kPrimary,
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            visualDensity: VisualDensity.compact,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      'Contoh: jika satuan dasar $_satuanTerpilih, tambahkan Renceng (isi 10) atau Dus (isi 200).',
+                      style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
+                    ),
+                    const SizedBox(height: 8),
+                    if (_konversi.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        child: Text(
+                          'Belum ada satuan tambahan (hanya dijual per $_satuanTerpilih).',
+                          style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                        ),
+                      )
+                    else
+                      ..._konversi.asMap().entries.map((entry) {
+                        final idx = entry.key;
+                        final k = entry.value;
+                        final grosir = k['harga_grosir'];
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.grey.shade300),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '1 ${k['nama_satuan']} = ${k['isi']} $_satuanTerpilih',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: kPrimary,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Eceran Rp ${(k['harga_jual'] as num).toStringAsFixed(0)}'
+                                      '${grosir != null ? ' • Grosir Rp ${(grosir as num).toStringAsFixed(0)}' : ''}',
+                                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                                onPressed: () => setState(() => _konversi.removeAt(idx)),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    const SizedBox(height: 24),
 
                     // Tombol Simpan
                     SizedBox(
@@ -530,5 +637,111 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     );
+  }
+
+  Future<void> _tambahKonversiDialog() async {
+    final formKey = GlobalKey<FormState>();
+    String namaSatuan = _daftarSatuan.firstWhere(
+      (s) => s != _satuanTerpilih,
+      orElse: () => 'Dus',
+    );
+    final isiCtrl = TextEditingController();
+    final jualCtrl = TextEditingController();
+    final grosirCtrl = TextEditingController();
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Tambah Satuan Konversi'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: namaSatuan,
+                  decoration: const InputDecoration(labelText: 'Nama Satuan'),
+                  items: _daftarSatuan
+                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) namaSatuan = v;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: isiCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(
+                    labelText: 'Isi (jumlah $_satuanTerpilih)',
+                    hintText: 'Contoh: 20',
+                  ),
+                  validator: (v) {
+                    final n = int.tryParse(v ?? '');
+                    if (n == null || n < 1) return 'Isi minimal 1';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: jualCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'Harga Jual Eceran',
+                    prefixText: 'Rp ',
+                  ),
+                  validator: (v) {
+                    final n = double.tryParse(v ?? '');
+                    if (n == null || n < 0) return 'Harga wajib diisi';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: grosirCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: 'Harga Grosir (Opsional)',
+                    prefixText: 'Rp ',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(ctx, true);
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: kPrimary),
+            child: const Text('Tambah', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    if (ok == true && mounted) {
+      setState(() {
+        _konversi.add({
+          'nama_satuan': namaSatuan,
+          'isi': int.parse(isiCtrl.text.trim()),
+          'harga_jual': double.parse(jualCtrl.text.trim()),
+          'harga_grosir': grosirCtrl.text.trim().isEmpty
+              ? null
+              : double.parse(grosirCtrl.text.trim()),
+        });
+      });
+    }
   }
 }

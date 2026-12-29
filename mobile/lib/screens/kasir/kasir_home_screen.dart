@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
-import '../../widgets/kasir_bottom_nav.dart';
 import '../pilih_peran_screen.dart';
 import '../retur_screen.dart';
 import '../riwayat_screen.dart';
@@ -180,9 +179,6 @@ class KasirHomeScreen extends StatelessWidget {
               ),
             ),
           ),
-
-          // Floating Bottom Nav
-          const KasirBottomNav(currentIndex: 0),
         ],
       ),
     );

@@ -55,6 +55,39 @@ class _StokPageState extends State<StokPage> {
   int? _stokOf(dynamic p) =>
       _lokasi == 'Gudang' ? StokUtil.gudang(p) : StokUtil.toko(p);
 
+  String? _rincianSatuan(dynamic p, int? stok, String satuanDasar) {
+    if (stok == null || stok <= 0) return null;
+    final konv = p['satuan_konversi'];
+    if (konv is! List || konv.isEmpty) return null;
+
+    final sorted = konv
+        .whereType<Map>()
+        .map((e) => {
+              'nama': '${e['nama_satuan'] ?? ''}',
+              'isi': int.tryParse('${e['isi']}') ?? 1,
+            })
+        .where((e) => (e['isi'] as int) > 1 && (e['nama'] as String).isNotEmpty)
+        .toList()
+      ..sort((a, b) => (b['isi'] as int).compareTo(a['isi'] as int));
+
+    if (sorted.isEmpty) return null;
+
+    int sisa = stok;
+    final parts = <String>[];
+    for (final k in sorted) {
+      final isi = k['isi'] as int;
+      final qty = sisa ~/ isi;
+      if (qty > 0) {
+        parts.add('$qty ${k['nama']}');
+        sisa = sisa % isi;
+      }
+    }
+    if (sisa > 0 || parts.isEmpty) {
+      parts.add('$sisa $satuanDasar'.trim());
+    }
+    return 'Setara: ${parts.join(' + ')}';
+  }
+
   /// Buka halaman lain, lalu muat ulang stok saat kembali.
   Future<void> _buka(Widget page) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
@@ -146,6 +179,14 @@ class _StokPageState extends State<StokPage> {
               ? '${satuanRaw['nama'] ?? ''}'
               : '${satuanRaw ?? p['satuan_dasar'] ?? ''}';
           final warna = menipis ? Colors.red : kPrimary;
+          final rincian = _rincianSatuan(p, stok, satuan);
+          final statusText = stok == null
+              ? 'Data stok ${_lokasi.toLowerCase()} belum tersedia'
+              : stok == 0
+                  ? 'Stok habis'
+                  : menipis
+                      ? 'Stok menipis'
+                      : 'Stok tersedia';
 
           return Card(
             child: ListTile(
@@ -164,13 +205,10 @@ class _StokPageState extends State<StokPage> {
                         fontSize: 12)),
               ),
               title: Text('${p['nama']}'),
-              subtitle: Text(stok == null
-                  ? 'Data stok ${_lokasi.toLowerCase()} belum tersedia'
-                  : stok == 0
-                  ? 'Stok habis'
-                  : menipis
-                  ? 'Stok menipis'
-                  : 'Stok tersedia'),
+              subtitle: Text(
+                rincian != null ? '$statusText\n$rincian' : statusText,
+              ),
+              isThreeLine: rincian != null,
               trailing: Text(
                 stok == null ? '-' : '$stok $satuan'.trim(),
                 style: TextStyle(
