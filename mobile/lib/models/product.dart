@@ -60,6 +60,29 @@ class Product {
         ...satuanKonversi,
       ];
 
+  /// Label satuan bertingkat yang mudah dibaca kasir, misal:
+  /// - `Pcs`
+  /// - `Renceng (isi 12 Pcs)`
+  /// - `Dus (isi 12 Renceng • 144 Pcs)`
+  String labelSatuan(SatuanProduk s) {
+    if (s.isi <= 1) return s.namaSatuan;
+
+    SatuanProduk? sub;
+    for (final other in satuanKonversi) {
+      if (other.isi > 1 && other.isi < s.isi && s.isi % other.isi == 0) {
+        if (sub == null || other.isi > sub.isi) {
+          sub = other;
+        }
+      }
+    }
+
+    if (sub != null) {
+      final jumlahSub = s.isi ~/ sub.isi;
+      return '${s.namaSatuan} (isi $jumlahSub ${sub.namaSatuan} • ${s.isi} $satuanDasar)';
+    }
+    return '${s.namaSatuan} (isi ${s.isi} $satuanDasar)';
+  }
+
   // Harga menyesuaikan tipe pembeli
   int hargaUntuk(String tipe) =>
       tipe.toLowerCase() == 'grosir' ? hargaGrosir : hargaEceran;

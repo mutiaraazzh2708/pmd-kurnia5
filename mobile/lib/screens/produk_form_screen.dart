@@ -455,7 +455,7 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
                       ],
                     ),
                     Text(
-                      'Contoh: jika satuan dasar $_satuanTerpilih, tambahkan Renceng (isi 10) atau Dus (isi 200).',
+                      'Satuan dasar saat ini: $_satuanTerpilih. Contoh bertingkat: tambah Renceng (isi 12 $_satuanTerpilih), lalu tambah Dus (isi 12 Renceng).',
                       style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
                     ),
                     const SizedBox(height: 8),
@@ -492,7 +492,7 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '1 ${k['nama_satuan']} = ${k['isi']} $_satuanTerpilih',
+                                      _formatKonversiLabel(k),
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
                                         color: kPrimary,
@@ -639,103 +639,182 @@ class _ProdukFormScreenState extends State<ProdukFormScreen> {
     );
   }
 
+  String _formatKonversiLabel(Map<String, dynamic> k) {
+    final nama = k['nama_satuan']?.toString() ?? '';
+    final isi = (k['isi'] as num?)?.toInt() ?? 1;
+
+    Map<String, dynamic>? sub;
+    int subIsi = 0;
+    for (final other in _konversi) {
+      final oIsi = (other['isi'] as num?)?.toInt() ?? 1;
+      if (oIsi > 1 && oIsi < isi && isi % oIsi == 0 && oIsi > subIsi) {
+        sub = other;
+        subIsi = oIsi;
+      }
+    }
+
+    if (sub != null) {
+      final jumlahSub = isi ~/ subIsi;
+      return '1 $nama = $jumlahSub ${sub['nama_satuan']} ($isi $_satuanTerpilih)';
+    }
+    return '1 $nama = $isi $_satuanTerpilih';
+  }
+
   Future<void> _tambahKonversiDialog() async {
     final formKey = GlobalKey<FormState>();
-    String namaSatuan = _daftarSatuan.firstWhere(
-      (s) => s != _satuanTerpilih,
-      orElse: () => 'Dus',
-    );
+    final pilihanNama = _daftarSatuan.where((s) => s != _satuanTerpilih).toList();
+    final opsiNama = pilihanNama.isNotEmpty ? pilihanNama : _daftarSatuan;
+    String namaSatuan = opsiNama.first;
+
+    // Opsi "isi per": satuan dasar + satuan tambahan yang sudah ditambahkan
+    final opsiBasis = <Map<String, dynamic>>[
+      {'label': '$_satuanTerpilih (satuan dasar)', 'nama': _satuanTerpilih, 'isi': 1},
+      ..._konversi
+          .where((k) => ((k['isi'] as num?)?.toInt() ?? 1) >= 1)
+          .map((k) {
+            final n = k['nama_satuan']?.toString() ?? '';
+            final f = (k['isi'] as num?)?.toInt() ?? 1;
+            return {
+              'label': '$n (isi $f $_satuanTerpilih)',
+              'nama': n,
+              'isi': f,
+            };
+          }),
+    ];
+    int basisIndex = 0;
+
     final isiCtrl = TextEditingController();
     final jualCtrl = TextEditingController();
     final grosirCtrl = TextEditingController();
 
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Tambah Satuan Konversi'),
-        content: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<String>(
-                  value: namaSatuan,
-                  decoration: const InputDecoration(labelText: 'Nama Satuan'),
-                  items: _daftarSatuan
-                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) namaSatuan = v;
-                  },
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final basis = opsiBasis[basisIndex];
+          final faktor = basis['isi'] as int;
+          final namaBasis = basis['nama'] as String;
+          final qty = int.tryParse(isiCtrl.text.trim()) ?? 0;
+          final totalDasar = qty * faktor;
+
+          return AlertDialog(
+            title: const Text('Tambah Satuan Konversi'),
+            content: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: namaSatuan,
+                      decoration: const InputDecoration(labelText: 'Nama Satuan'),
+                      items: opsiNama
+                          .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) {
+                          setDialogState(() => namaSatuan = v);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    if (opsiBasis.length > 1) ...[
+                      DropdownButtonFormField<int>(
+                        initialValue: basisIndex,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Hitung Isi Berdasarkan'),
+                        items: opsiBasis.asMap().entries.map((entry) {
+                          return DropdownMenuItem<int>(
+                            value: entry.key,
+                            child: Text(
+                              entry.value['label'] as String,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (v) {
+                          if (v != null) {
+                            setDialogState(() => basisIndex = v);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    TextFormField(
+                      controller: isiCtrl,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: InputDecoration(
+                        labelText: 'Isi (jumlah $namaBasis)',
+                        hintText: faktor > 1 ? 'Contoh: 12' : 'Contoh: 12',
+                        helperText: (faktor > 1 && qty > 0)
+                            ? 'Total: 1 $namaSatuan = $qty $namaBasis ($totalDasar $_satuanTerpilih)'
+                            : null,
+                      ),
+                      onChanged: (_) => setDialogState(() {}),
+                      validator: (v) {
+                        final n = int.tryParse(v ?? '');
+                        if (n == null || n < 1) return 'Isi minimal 1';
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: jualCtrl,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: const InputDecoration(
+                        labelText: 'Harga Jual Eceran',
+                        prefixText: 'Rp ',
+                      ),
+                      validator: (v) {
+                        final n = double.tryParse(v ?? '');
+                        if (n == null || n < 0) return 'Harga wajib diisi';
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: grosirCtrl,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: const InputDecoration(
+                        labelText: 'Harga Grosir (Opsional)',
+                        prefixText: 'Rp ',
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: isiCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(
-                    labelText: 'Isi (jumlah $_satuanTerpilih)',
-                    hintText: 'Contoh: 20',
-                  ),
-                  validator: (v) {
-                    final n = int.tryParse(v ?? '');
-                    if (n == null || n < 1) return 'Isi minimal 1';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: jualCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                    labelText: 'Harga Jual Eceran',
-                    prefixText: 'Rp ',
-                  ),
-                  validator: (v) {
-                    final n = double.tryParse(v ?? '');
-                    if (n == null || n < 0) return 'Harga wajib diisi';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: grosirCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                    labelText: 'Harga Grosir (Opsional)',
-                    prefixText: 'Rp ',
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(ctx, true);
-              }
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: kPrimary),
-            child: const Text('Tambah', style: TextStyle(color: Colors.white)),
-          ),
-        ],
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Batal'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  if (formKey.currentState!.validate()) {
+                    Navigator.pop(ctx, true);
+                  }
+                },
+                style: ElevatedButton.styleFrom(backgroundColor: kPrimary),
+                child: const Text('Tambah', style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          );
+        },
       ),
     );
 
     if (ok == true && mounted) {
+      final faktor = opsiBasis[basisIndex]['isi'] as int;
+      final isiDasar = int.parse(isiCtrl.text.trim()) * faktor;
       setState(() {
         _konversi.add({
           'nama_satuan': namaSatuan,
-          'isi': int.parse(isiCtrl.text.trim()),
+          'isi': isiDasar,
           'harga_jual': double.parse(jualCtrl.text.trim()),
           'harga_grosir': grosirCtrl.text.trim().isEmpty
               ? null

@@ -155,9 +155,7 @@ class _KasirScreenState extends State<KasirScreen> {
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     title: Text(
-                      s.isi == 1
-                          ? s.namaSatuan
-                          : '${s.namaSatuan} (isi ${s.isi} ${p.satuanDasar})',
+                      p.labelSatuan(s),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         color: kPrimary,
